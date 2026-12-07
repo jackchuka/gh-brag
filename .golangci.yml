@@ -1,6 +1,10 @@
 version: "2"
 linters:
   default: standard
+  settings:
+    errcheck:
+      exclude-functions:
+        - charm.land/lipgloss/v2.Println
 
 formatters:
   enable:

@@ -2,11 +2,13 @@ package visualize
 
 import (
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/jackchuka/gh-brag/internal/analyze"
 )
 
@@ -28,6 +30,12 @@ var (
 )
 
 func (d *dashboard) Render() {
+	// colorprofile keeps bold, faint and underline under NO_COLOR; strip all
+	// styling instead.
+	if os.Getenv("NO_COLOR") != "" {
+		lipgloss.Writer.Profile = colorprofile.NoTTY
+	}
+
 	// 1. Hero Banner
 	d.renderHero()
 
@@ -37,7 +45,7 @@ func (d *dashboard) Render() {
 	// 3. Main Content Grid (Themes & Repos)
 	left := d.renderThemeDist()
 	right := d.renderRepoPulse()
-	fmt.Println(lipgloss.JoinHorizontal(lipgloss.Top, left, right))
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, left, right))
 
 	// 4. Activity Pulse (Heatmap)
 	d.renderHeatmap()
@@ -52,7 +60,7 @@ func (d *dashboard) renderHero() {
 		BorderForeground(primaryColor).
 		Padding(1, 2).
 		MarginBottom(1).
-		Width(80)
+		Width(82)
 
 	title := lipgloss.NewStyle().Bold(true).Foreground(primaryColor).Render("🚀 GH-BRAG DASHBOARD")
 	period := lipgloss.NewStyle().Faint(true).Render(fmt.Sprintf("%s - %s",
@@ -60,7 +68,7 @@ func (d *dashboard) renderHero() {
 		d.metrics.PeriodEnd.Format("Jan 2006")))
 
 	summary := d.generateSummary()
-	fmt.Println(heroStyle.Render(fmt.Sprintf("%s %s\n\n%s", title, period, summary)))
+	lipgloss.Println(heroStyle.Render(fmt.Sprintf("%s %s\n\n%s", title, period, summary)))
 }
 
 func (d *dashboard) generateSummary() string {
@@ -93,7 +101,7 @@ func (d *dashboard) renderKPIs() {
 		BorderForeground(neutralColor).
 		Padding(1, 2).
 		MarginRight(2).
-		Width(24).
+		Width(26).
 		Align(lipgloss.Center)
 
 	impact := cardStyle.Render(fmt.Sprintf("IMPACT\n%s\n%s",
@@ -108,8 +116,8 @@ func (d *dashboard) renderKPIs() {
 		lipgloss.NewStyle().Bold(true).Foreground(primaryColor).Render(fmt.Sprintf("%d", d.metrics.OwnershipCount)),
 		lipgloss.NewStyle().Faint(true).Render("🏆 Core Repos")))
 
-	fmt.Println(lipgloss.JoinHorizontal(lipgloss.Top, impact, velocity, ownership))
-	fmt.Println()
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, impact, velocity, ownership))
+	lipgloss.Println()
 }
 
 func (d *dashboard) renderThemeDist() string {
@@ -189,10 +197,10 @@ func (d *dashboard) renderHeatmap() {
 		lipgloss.NewStyle().Foreground(primaryColor).Render("▒")+" Low",
 	)
 
-	fmt.Println(title, intensity)
+	lipgloss.Println(title, intensity)
 
 	if len(d.metrics.WeeklyTrend) == 0 {
-		fmt.Println("No activity data available.")
+		lipgloss.Println("No activity data available.")
 		return
 	}
 
@@ -227,21 +235,21 @@ func (d *dashboard) renderHeatmap() {
 			}
 			row += fmt.Sprintf("[%s]  ", lipgloss.NewStyle().Foreground(color).Render(char))
 		}
-		fmt.Println(header)
-		fmt.Println(row)
-		fmt.Println()
+		lipgloss.Println(header)
+		lipgloss.Println(row)
+		lipgloss.Println()
 	}
 }
 
 func (d *dashboard) renderCollabNetwork() {
 	title := lipgloss.NewStyle().Bold(true).Foreground(primaryColor).Render("COLLABORATION NETWORK")
-	fmt.Println(title)
+	lipgloss.Println(title)
 
 	leftCol := lipgloss.NewStyle().Width(38).Render(d.renderUserList("Review Council", d.metrics.Collaboration.Reviewers))
 	rightCol := lipgloss.NewStyle().Width(38).Render(d.renderUserList("Mentorship Impact", d.metrics.Collaboration.Reviewees))
 
-	fmt.Println(lipgloss.JoinHorizontal(lipgloss.Top, leftCol, rightCol))
-	fmt.Println()
+	lipgloss.Println(lipgloss.JoinHorizontal(lipgloss.Top, leftCol, rightCol))
+	lipgloss.Println()
 }
 
 func (d *dashboard) renderUserList(title string, users []analyze.UserStat) string {
